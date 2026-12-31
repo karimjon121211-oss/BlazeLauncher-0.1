@@ -1,0 +1,1083 @@
+diff --git a/app_pojavlauncher/build.gradle b/app_pojavlauncher/build.gradle
+index 11a696b..38021a6 100644
+--- a/app_pojavlauncher/build.gradle
++++ b/app_pojavlauncher/build.gradle
+@@ -122,8 +122,8 @@ android {
+             shrinkResources false
+             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+             signingConfig signingConfigs.customDebug
+-            resValue "string", "app_name", "Amethyst (Debug)"
+-            resValue "string", "app_short_name", "Amethyst (Debug)"
++            resValue "string", "app_name", "Blaze (Debug)"
++            resValue "string", "app_short_name", "Blaze (Debug)"
+             resValue 'string', 'application_package', 'org.angelauramc.amethyst.debug'
+             resValue 'string', 'storageProviderAuthorities', 'org.angelauramc.amethyst.scoped.gamefolder.debug'
+             resValue 'string', 'shareProviderAuthority', 'org.angelauramc.amethyst.scoped.controlfolder.debug'
+@@ -146,8 +146,8 @@ android {
+             // defaultConfig already set
+             // multiDexEnabled = true
+             // debuggable = true
+-            resValue "string", "app_name", "Amethyst"
+-            resValue "string", "app_short_name", "Amethyst"
++            resValue "string", "app_name", "Blaze Launcher"
++            resValue "string", "app_short_name", "Blaze Launcher"
+             resValue 'string', 'storageProviderAuthorities', 'org.angelauramc.amethyst.scoped.gamefolder'
+             resValue 'string', 'application_package', 'org.angelauramc.amethyst'
+         }
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java
+index 19bb36b..91f885c 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java
+@@ -29,6 +29,9 @@ import net.kdt.pojavlaunch.Tools;
+ import net.kdt.pojavlaunch.extra.ExtraConstants;
+ import net.kdt.pojavlaunch.extra.ExtraCore;
+ import net.kdt.pojavlaunch.modloaders.LWJGL3ifyUtils;
++import net.kdt.pojavlaunch.modloaders.modpacks.api.Cosmetics;
++import net.kdt.pojavlaunch.modloaders.modpacks.api.FpsBoost;
++import net.kdt.pojavlaunch.modloaders.modpacks.api.ModTarget;
+ import net.kdt.pojavlaunch.prefs.LauncherPreferences;
+ import net.kdt.pojavlaunch.progresskeeper.ProgressKeeper;
+ import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
+@@ -59,6 +62,18 @@ public class MainMenuFragment extends Fragment {
+         Button mPlayButton = view.findViewById(R.id.play_button);
+         mVersionSpinner = view.findViewById(R.id.mc_version_spinner);
+ 
++        view.findViewById(R.id.blaze_menu_cosmetics).setOnClickListener(v -> Cosmetics.show(requireActivity()));
++        view.findViewById(R.id.blaze_menu_boost).setOnClickListener(v -> FpsBoost.install(requireContext()));
++        view.findViewById(R.id.blaze_menu_mods).setOnClickListener(v -> {
++            if (ModTarget.current() == null) {
++                Toast.makeText(requireContext(), R.string.blaze_need_modded_profile, Toast.LENGTH_LONG).show();
++                return;
++            }
++            Bundle args = new Bundle();
++            args.putBoolean(SearchModFragment.ARG_SINGLE_MODS, true);
++            Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, args);
++        });
++
+         mNewsButton.setOnClickListener(v -> Tools.openURL(requireActivity(), Tools.URL_HOME));
+         mDiscordButton.setOnClickListener(v -> Tools.openURL(requireActivity(), getString(R.string.discord_invite)));
+         mCustomControlButton.setOnClickListener(v -> startActivity(new Intent(requireContext(), CustomControlsActivity.class)));
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/ProfileTypeSelectFragment.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/ProfileTypeSelectFragment.java
+index 9f923e2..de234e6 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/ProfileTypeSelectFragment.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/ProfileTypeSelectFragment.java
+@@ -14,6 +14,8 @@ import androidx.fragment.app.Fragment;
+ import net.kdt.pojavlaunch.PojavProfile;
+ import net.kdt.pojavlaunch.R;
+ import net.kdt.pojavlaunch.Tools;
++import net.kdt.pojavlaunch.modloaders.modpacks.api.FpsBoost;
++import net.kdt.pojavlaunch.modloaders.modpacks.api.ModTarget;
+ 
+ public class ProfileTypeSelectFragment extends Fragment {
+     public static final String TAG = "ProfileTypeSelectFragment";
+@@ -43,6 +45,16 @@ public class ProfileTypeSelectFragment extends Fragment {
+                 tryInstall(NeoForgeInstallFragment.class, NeoForgeInstallFragment.TAG));
+         view.findViewById(R.id.modded_profile_modpack).setOnClickListener((v)->
+                 tryInstall(ModpackCreateFragment.class, ModpackCreateFragment.TAG));
++        view.findViewById(R.id.blaze_fps_boost).setOnClickListener(v -> FpsBoost.install(requireContext()));
++        view.findViewById(R.id.blaze_add_mods).setOnClickListener(v -> {
++            if(ModTarget.current() == null) {
++                Toast.makeText(requireContext(), R.string.blaze_need_modded_profile, Toast.LENGTH_LONG).show();
++                return;
++            }
++            Bundle args = new Bundle();
++            args.putBoolean(SearchModFragment.ARG_SINGLE_MODS, true);
++            Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, args);
++        });
+         view.findViewById(R.id.modded_profile_lwjgl3ify).setOnClickListener((v)->
+                 tryInstall(LWJGL3ifyInstallFragment.class, LWJGL3ifyInstallFragment.TAG));
+         view.findViewById(R.id.modded_profile_quilt).setOnClickListener((v)->
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/SearchModFragment.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/SearchModFragment.java
+index e2b8ddc..8ccff78 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/SearchModFragment.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/SearchModFragment.java
+@@ -22,7 +22,9 @@ import androidx.recyclerview.widget.RecyclerView;
+ import net.kdt.pojavlaunch.R;
+ import net.kdt.pojavlaunch.modloaders.modpacks.ModItemAdapter;
+ import net.kdt.pojavlaunch.modloaders.modpacks.api.CommonApi;
++import net.kdt.pojavlaunch.modloaders.modpacks.api.ModTarget;
+ import net.kdt.pojavlaunch.modloaders.modpacks.api.ModpackApi;
++import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthApi;
+ import net.kdt.pojavlaunch.modloaders.modpacks.models.SearchFilters;
+ import net.kdt.pojavlaunch.profiles.VersionSelectorDialog;
+ import net.kdt.pojavlaunch.progresskeeper.ProgressKeeper;
+@@ -40,6 +42,8 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
+         }
+     };
+ 
++    public static final String ARG_SINGLE_MODS = "single_mods";
++
+     private EditText mSearchEditText;
+     private ImageButton mFilterButton;
+     private RecyclerView mRecyclerview;
+@@ -61,7 +65,19 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
+     @Override
+     public void onAttach(@NonNull Context context) {
+         super.onAttach(context);
+-        modpackApi = new CommonApi(context.getString(R.string.curseforge_api_key));
++        Bundle args = getArguments();
++        if(args != null && args.getBoolean(ARG_SINGLE_MODS)) {
++            // Single mods are Modrinth only
++            modpackApi = new ModrinthApi();
++            mSearchFilters.isModpack = false;
++            ModTarget target = ModTarget.current();
++            if(target != null) {
++                mSearchFilters.mcVersion = target.mcVersion;
++                mSearchFilters.loadersJson = target.loadersJson();
++            }
++        } else {
++            modpackApi = new CommonApi(context.getString(R.string.curseforge_api_key));
++        }
+     }
+ 
+     @Override
+@@ -85,6 +101,12 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
+ 
+         mRecyclerview.addOnScrollListener(mOverlayPositionListener);
+ 
++        if(!mSearchFilters.isModpack) {
++            mSearchEditText.setHint(R.string.blaze_search_mods);
++            // The version is fixed by the profile
++            mFilterButton.setVisibility(View.GONE);
++        }
++
+         mSearchEditText.setOnEditorActionListener((v, actionId, event) -> {
+             searchMods(mSearchEditText.getText().toString());
+             mSearchEditText.clearFocus();
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/api/Cosmetics.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/api/Cosmetics.java
+new file mode 100644
+index 0000000..23be068
+--- /dev/null
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/api/Cosmetics.java
+@@ -0,0 +1,110 @@
++package net.kdt.pojavlaunch.modloaders.modpacks.api;
++
++import android.app.Activity;
++import android.widget.Toast;
++
++import androidx.appcompat.app.AlertDialog;
++
++import com.google.gson.JsonArray;
++import com.google.gson.JsonElement;
++
++import net.kdt.pojavlaunch.PojavApplication;
++import net.kdt.pojavlaunch.R;
++import net.kdt.pojavlaunch.Tools;
++
++import java.io.File;
++import java.io.FileInputStream;
++import java.io.FileOutputStream;
++import java.io.IOException;
++import java.io.InputStream;
++import java.io.OutputStream;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Properties;
++
++/** Cosmetics picker: the bundled Blaze client mod draws the chosen ones in game */
++public class Cosmetics {
++    private static final String REPO = "https://api.github.com/repos/karimjon121211-oss/BlazeCosmetics/contents";
++
++    public static void show(Activity activity) {
++        ModTarget target = ModTarget.current();
++        if(target == null || !target.mcVersion.equals("1.21.4")
++                || !(target.loader.equals("fabric") || target.loader.equals("quilt"))) {
++            Toast.makeText(activity, R.string.blaze_cosmetics_need_profile, Toast.LENGTH_LONG).show();
++            return;
++        }
++        Toast.makeText(activity, R.string.global_waiting, Toast.LENGTH_SHORT).show();
++        PojavApplication.sExecutorService.execute(() -> {
++            JsonArray files = new ApiHandler(REPO).get("cosmetics", JsonArray.class);
++            List<String> ids = new ArrayList<>();
++            if(files != null) for(JsonElement file : files) {
++                String name = file.getAsJsonObject().get("name").getAsString();
++                if(name.matches("[a-z0-9-]{1,32}\\.json")) ids.add(name.substring(0, name.length() - 5));
++            }
++            Tools.runOnUiThread(() -> {
++                if(activity.isFinishing()) return;
++                if(ids.isEmpty()) Toast.makeText(activity, R.string.blaze_cosmetics_empty, Toast.LENGTH_LONG).show();
++                else pick(activity, target, ids);
++            });
++        });
++    }
++
++    private static void pick(Activity activity, ModTarget target, List<String> ids) {
++        File gameDir = target.modsDir.getParentFile();
++        File config = new File(gameDir, "config/blazeclient.properties");
++        Properties properties = new Properties();
++        if(config.isFile()) {
++            try (InputStream in = new FileInputStream(config)) {
++                properties.load(in);
++            } catch (IOException e) {
++                Tools.showError(activity, e);
++                return;
++            }
++        }
++        boolean[] worn = new boolean[ids.size()];
++        for(int i = 0; i < worn.length; i++)
++            worn[i] = Boolean.parseBoolean(properties.getProperty("c." + ids.get(i)));
++
++        new AlertDialog.Builder(activity)
++                .setTitle(R.string.blaze_cosmetics)
++                .setMultiChoiceItems(ids.toArray(new String[0]), worn, (dialog, i, checked) -> worn[i] = checked)
++                .setNegativeButton(android.R.string.cancel, null)
++                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
++                    for(int i = 0; i < worn.length; i++)
++                        properties.setProperty("c." + ids.get(i), String.valueOf(worn[i]));
++                    save(activity, target, config, properties);
++                })
++                .show();
++    }
++
++    private static void save(Activity activity, ModTarget target, File config, Properties properties) {
++        PojavApplication.sExecutorService.execute(() -> {
++            try {
++                File configDir = config.getParentFile();
++                if(!configDir.isDirectory() && !configDir.mkdirs()) throw new IOException("Cannot create " + configDir);
++                try (OutputStream out = new FileOutputStream(config)) {
++                    properties.store(out, "Blaze Client");
++                }
++                ModInstaller installer = new ModInstaller(new ApiHandler("https://api.modrinth.com/v2"), target);
++                installer.install(installer.latestCompatible("fabric-api"));
++                copyClient(activity, target.modsDir);
++                Tools.runOnUiThread(() -> Toast.makeText(activity, R.string.blaze_cosmetics_done, Toast.LENGTH_LONG).show());
++            } catch (IOException e) {
++                Tools.showErrorRemote(e);
++            }
++        });
++    }
++
++    private static void copyClient(Activity activity, File modsDir) throws IOException {
++        if(!modsDir.isDirectory() && !modsDir.mkdirs()) throw new IOException("Cannot create " + modsDir);
++        try (InputStream in = activity.getAssets().open("blaze-client.jar");
++             OutputStream out = new FileOutputStream(new File(modsDir, "blaze-client.jar"))) {
++            byte[] buffer = new byte[8192];
++            int read;
++            while((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
++        }
++        // Older copies added by hand would clash with the bundled one
++        File[] old = modsDir.listFiles((dir, name) -> name.matches("blaze-client-.*\\.jar"));
++        if(old != null) for(File file : old) if(!file.delete()) throw new IOException("Cannot delete " + file);
++    }
++}
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/api/FpsBoost.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/api/FpsBoost.java
+new file mode 100644
+index 0000000..f46559f
+--- /dev/null
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/api/FpsBoost.java
+@@ -0,0 +1,43 @@
++package net.kdt.pojavlaunch.modloaders.modpacks.api;
++
++import android.content.Context;
++import android.widget.Toast;
++
++import com.kdt.mcgui.ProgressLayout;
++
++import net.kdt.pojavlaunch.PojavApplication;
++import net.kdt.pojavlaunch.R;
++import net.kdt.pojavlaunch.Tools;
++
++import java.util.ArrayList;
++import java.util.List;
++
++/** Installs well-known performance mods into the selected Fabric/Quilt profile */
++public class FpsBoost {
++    private static final String[] MODS = {"sodium", "podium", "lithium", "ferrite-core",
++            "immediatelyfast", "entityculling"};
++
++    public static void install(Context context) {
++        ModTarget target = ModTarget.current();
++        if(target == null || !(target.loader.equals("fabric") || target.loader.equals("quilt"))) {
++            Toast.makeText(context, R.string.blaze_boost_need_fabric, Toast.LENGTH_LONG).show();
++            return;
++        }
++        ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, 0, R.string.global_waiting);
++        PojavApplication.sExecutorService.execute(() -> {
++            ModInstaller installer = new ModInstaller(new ApiHandler("https://api.modrinth.com/v2"), target);
++            List<String> failed = new ArrayList<>();
++            for(String mod : MODS) {
++                try {
++                    installer.install(installer.latestCompatible(mod));
++                } catch (Exception e) {
++                    failed.add(mod);
++                }
++            }
++            ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
++            String message = failed.isEmpty() ? context.getString(R.string.blaze_boost_done)
++                    : context.getString(R.string.blaze_boost_failed, android.text.TextUtils.join(", ", failed));
++            Tools.runOnUiThread(() -> Toast.makeText(context, message, Toast.LENGTH_LONG).show());
++        });
++    }
++}
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/api/ModInstaller.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/api/ModInstaller.java
+new file mode 100644
+index 0000000..0719c8f
+--- /dev/null
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/api/ModInstaller.java
+@@ -0,0 +1,75 @@
++package net.kdt.pojavlaunch.modloaders.modpacks.api;
++
++import com.google.gson.JsonArray;
++import com.google.gson.JsonElement;
++import com.google.gson.JsonObject;
++
++import net.kdt.pojavlaunch.utils.DownloadUtils;
++import net.kdt.pojavlaunch.utils.GsonJsonUtils;
++
++import java.io.File;
++import java.io.IOException;
++import java.util.HashMap;
++import java.util.HashSet;
++import java.util.Set;
++import java.util.concurrent.Callable;
++
++/** Installs one Modrinth mod together with its required dependencies */
++class ModInstaller {
++    private final ApiHandler mApi;
++    private final ModTarget mTarget;
++    private final Set<String> mVisited = new HashSet<>();
++
++    ModInstaller(ApiHandler api, ModTarget target) {
++        mApi = api;
++        mTarget = target;
++    }
++
++    void install(String versionId) throws IOException {
++        JsonObject version = mApi.get("version/" + versionId, JsonObject.class);
++        if(version == null) throw new IOException("Failed to fetch mod version " + versionId);
++        install(version);
++    }
++
++    void install(JsonObject version) throws IOException {
++        if(!mVisited.add(version.get("project_id").getAsString())) return;
++
++        for(JsonElement element : version.getAsJsonArray("dependencies")) {
++            JsonObject dependency = element.getAsJsonObject();
++            if(!"required".equals(GsonJsonUtils.getStringSafe(dependency, "dependency_type"))) continue;
++            String versionId = GsonJsonUtils.getStringSafe(dependency, "version_id");
++            String projectId = GsonJsonUtils.getStringSafe(dependency, "project_id");
++            if(projectId != null && mVisited.contains(projectId)) continue;
++            if(versionId != null) install(versionId);
++            else if(projectId != null) install(latestCompatible(projectId));
++        }
++
++        JsonArray files = version.getAsJsonArray("files");
++        JsonObject file = files.get(0).getAsJsonObject();
++        for(JsonElement element : files) {
++            if(element.getAsJsonObject().get("primary").getAsBoolean()) file = element.getAsJsonObject();
++        }
++        // The file name comes from the server: never let it leave the mods folder
++        String name = new File(file.get("filename").getAsString()).getName();
++        if(!name.endsWith(".jar")) throw new IOException("Not a mod file: " + name);
++        String url = file.get("url").getAsString();
++        String sha1 = GsonJsonUtils.getStringSafe(file.getAsJsonObject("hashes"), "sha1");
++        if(!mTarget.modsDir.isDirectory() && !mTarget.modsDir.mkdirs())
++            throw new IOException("Cannot create " + mTarget.modsDir);
++        File destination = new File(mTarget.modsDir, name);
++        DownloadUtils.ensureSha1(destination, sha1, (Callable<Void>) () -> {
++            DownloadUtils.downloadFile(url, destination);
++            return null;
++        });
++    }
++
++    JsonObject latestCompatible(String projectId) throws IOException {
++        HashMap<String, Object> query = new HashMap<>();
++        query.put("loaders", mTarget.loadersJson());
++        query.put("game_versions", "[\"" + mTarget.mcVersion + "\"]");
++        JsonArray versions = mApi.get("project/" + projectId + "/version", query, JsonArray.class);
++        if(versions == null || versions.size() == 0)
++            throw new IOException("No compatible version of required mod " + projectId);
++        return versions.get(0).getAsJsonObject();
++    }
++}
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/api/ModTarget.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/api/ModTarget.java
+new file mode 100644
+index 0000000..5207044
+--- /dev/null
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/api/ModTarget.java
+@@ -0,0 +1,54 @@
++package net.kdt.pojavlaunch.modloaders.modpacks.api;
++
++import androidx.annotation.Nullable;
++
++import com.google.gson.JsonObject;
++
++import net.kdt.pojavlaunch.Tools;
++import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
++import net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile;
++
++import java.io.File;
++import java.util.Locale;
++
++/** Where mods go for the selected profile: loader, Minecraft version and mods folder */
++public class ModTarget {
++    public final String loader;
++    public final String mcVersion;
++    public final File modsDir;
++
++    private ModTarget(String loader, String mcVersion, File modsDir) {
++        this.loader = loader;
++        this.mcVersion = mcVersion;
++        this.modsDir = modsDir;
++    }
++
++    /** @return null if the selected profile is not an installed modded profile */
++    @Nullable
++    public static ModTarget current() {
++        MinecraftProfile profile = LauncherProfiles.getCurrentProfile();
++        String id = profile.lastVersionId;
++        if(id == null) return null;
++        String lower = id.toLowerCase(Locale.ROOT);
++        String loader;
++        // "neoforge" must be checked before "forge"
++        if(lower.contains("fabric")) loader = "fabric";
++        else if(lower.contains("quilt")) loader = "quilt";
++        else if(lower.contains("neoforge")) loader = "neoforge";
++        else if(lower.contains("forge")) loader = "forge";
++        else return null;
++        try {
++            File json = new File(Tools.DIR_HOME_VERSION, id + "/" + id + ".json");
++            JsonObject version = Tools.GLOBAL_GSON.fromJson(Tools.read(json.getAbsolutePath()), JsonObject.class);
++            return new ModTarget(loader, version.get("inheritsFrom").getAsString(),
++                    new File(Tools.getGameDirPath(profile), "mods"));
++        } catch (Exception e) {
++            return null;
++        }
++    }
++
++    /** JSON array of loaders that can run on this profile (Quilt also loads Fabric mods) */
++    public String loadersJson() {
++        return loader.equals("quilt") ? "[\"quilt\",\"fabric\"]" : "[\"" + loader + "\"]";
++    }
++}
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/api/ModrinthApi.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/api/ModrinthApi.java
+index c0df186..e6ee98d 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/api/ModrinthApi.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/api/ModrinthApi.java
+@@ -1,13 +1,14 @@
+ package net.kdt.pojavlaunch.modloaders.modpacks.api;
+ 
+-import android.app.Activity;
+-import android.net.Uri;
++import android.content.Context;
++import android.widget.Toast;
+ 
+ import com.google.gson.JsonArray;
+ import com.google.gson.JsonElement;
+ import com.google.gson.JsonObject;
+ import com.kdt.mcgui.ProgressLayout;
+ 
++import net.kdt.pojavlaunch.PojavApplication;
+ import net.kdt.pojavlaunch.R;
+ import net.kdt.pojavlaunch.Tools;
+ import net.kdt.pojavlaunch.modloaders.modpacks.models.Constants;
+@@ -56,6 +57,11 @@ public class ModrinthApi implements ModpackApi{
+         facetString.append(String.format("[\"project_type:%s\"]", searchFilters.isModpack ? "modpack" : "mod"));
+         if(searchFilters.mcVersion != null && !searchFilters.mcVersion.isEmpty())
+             facetString.append(String.format(",[\"versions:%s\"]", searchFilters.mcVersion));
++        if(!searchFilters.isModpack && searchFilters.loadersJson != null) {
++            // A facet group means OR: ["categories:quilt","categories:fabric"]
++            facetString.append(",").append(searchFilters.loadersJson.replace("[\"", "[\"categories:")
++                    .replace(",\"", ",\"categories:"));
++        }
+         facetString.append("]");
+         params.put("facets", facetString.toString());
+         params.put("query", searchFilters.name);
+@@ -78,7 +84,7 @@ public class ModrinthApi implements ModpackApi{
+                     hit.get("project_id").getAsString(),
+                     hit.get("title").getAsString(),
+                     hit.get("description").getAsString(),
+-                    hit.get("icon_url").getAsString()
++                    hit.get("icon_url").isJsonNull() ? "" : hit.get("icon_url").getAsString()
+             );
+         }
+         if(modrinthSearchResult == null) modrinthSearchResult = new ModrinthSearchResult();
+@@ -91,8 +97,17 @@ public class ModrinthApi implements ModpackApi{
+     @Override
+     public ModDetail getModDetails(ModItem item) {
+         fillInMissingModItemData(item);
+-        JsonArray response = mApiHandler.get(String.format("project/%s/version", item.id), JsonArray.class);
+-        if(response == null) return null;
++        HashMap<String, Object> query = new HashMap<>();
++        if(!item.isModpack) {
++            ModTarget target = ModTarget.current();
++            if(target == null) return null;
++            query.put("loaders", target.loadersJson());
++            query.put("game_versions", "[\"" + target.mcVersion + "\"]");
++        }
++        String endpoint = String.format("project/%s/version", item.id);
++        JsonArray response = query.isEmpty() ? mApiHandler.get(endpoint, JsonArray.class)
++                : mApiHandler.get(endpoint, query, JsonArray.class);
++        if(response == null || response.size() == 0) return null;
+         System.out.println(response);
+         String[] names = new String[response.size()];
+         String[] ids = new String[response.size()];
+@@ -153,6 +168,27 @@ public class ModrinthApi implements ModpackApi{
+         }
+     }
+ 
++    @Override
++    public void handleInstallation(Context context, ModDetail modDetail, int selectedVersion) {
++        if(modDetail.isModpack) {
++            ModpackApi.super.handleInstallation(context, modDetail, selectedVersion);
++            return;
++        }
++        ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, 0, R.string.global_waiting);
++        PojavApplication.sExecutorService.execute(() -> {
++            try {
++                ModTarget target = ModTarget.current();
++                if(target == null) throw new IOException(context.getString(R.string.blaze_need_modded_profile));
++                new ModInstaller(mApiHandler, target).install(modDetail.versionIds[selectedVersion]);
++                Tools.runOnUiThread(() -> Toast.makeText(context, R.string.blaze_mod_installed, Toast.LENGTH_SHORT).show());
++            } catch (IOException e) {
++                Tools.showErrorRemote(context, R.string.modpack_install_download_failed, e);
++            } finally {
++                ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
++            }
++        });
++    }
++
+     @Override
+     public ModLoader installMod(ModDetail modDetail, int selectedVersion) throws IOException{
+         //TODO considering only modpacks for now
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/models/SearchFilters.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/models/SearchFilters.java
+index 5694b3b..4fdaeb8 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/models/SearchFilters.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/modloaders/modpacks/models/SearchFilters.java
+@@ -8,6 +8,8 @@ import org.jetbrains.annotations.Nullable;
+ public class SearchFilters {
+     public boolean isModpack;
+     public String name;
++    /** JSON array of loaders, only for single mods */
++    @Nullable public String loadersJson;
+     @Nullable public String mcVersion;
+ 
+ }
+diff --git a/app_pojavlauncher/src/main/res/layout-land/fragment_launcher.xml b/app_pojavlauncher/src/main/res/layout-land/fragment_launcher.xml
+index 3cf2f0b..c8d887f 100644
+--- a/app_pojavlauncher/src/main/res/layout-land/fragment_launcher.xml
++++ b/app_pojavlauncher/src/main/res/layout-land/fragment_launcher.xml
+@@ -88,6 +88,30 @@
+                 android:text="@string/mcl_button_open_directory"
+ 
+                 app:layout_constraintTop_toBottomOf="@id/share_logs_button" />
++
++            <com.kdt.mcgui.LauncherMenuButton
++                android:id="@+id/blaze_menu_mods"
++                style="@style/LauncherMenuButton.Universal"
++                android:layout_width="match_parent"
++                android:drawableStart="@drawable/ic_menu_install_jar"
++                android:text="@string/blaze_add_mods"
++                app:layout_constraintTop_toBottomOf="@id/open_files_button" />
++
++            <com.kdt.mcgui.LauncherMenuButton
++                android:id="@+id/blaze_menu_boost"
++                style="@style/LauncherMenuButton.Universal"
++                android:layout_width="match_parent"
++                android:drawableStart="@drawable/ic_menu_install_jar"
++                android:text="@string/blaze_fps_boost"
++                app:layout_constraintTop_toBottomOf="@id/blaze_menu_mods" />
++
++            <com.kdt.mcgui.LauncherMenuButton
++                android:id="@+id/blaze_menu_cosmetics"
++                style="@style/LauncherMenuButton.Universal"
++                android:layout_width="match_parent"
++                android:drawableStart="@drawable/ic_menu_install_jar"
++                android:text="@string/blaze_cosmetics"
++                app:layout_constraintTop_toBottomOf="@id/blaze_menu_boost" />
+         </androidx.constraintlayout.widget.ConstraintLayout>
+     </ScrollView>
+ 
+diff --git a/app_pojavlauncher/src/main/res/layout/fragment_launcher.xml b/app_pojavlauncher/src/main/res/layout/fragment_launcher.xml
+index ad6f722..f74dfd2 100644
+--- a/app_pojavlauncher/src/main/res/layout/fragment_launcher.xml
++++ b/app_pojavlauncher/src/main/res/layout/fragment_launcher.xml
+@@ -83,6 +83,30 @@
+ 				android:drawableStart="@drawable/ic_folder"
+ 				android:text="@string/mcl_button_open_directory"
+ 				app:layout_constraintTop_toBottomOf="@id/share_logs_button" />
++
++			<com.kdt.mcgui.LauncherMenuButton
++			    android:id="@+id/blaze_menu_mods"
++			    style="@style/LauncherMenuButton.Universal"
++			    android:layout_width="match_parent"
++			    android:drawableStart="@drawable/ic_menu_install_jar"
++			    android:text="@string/blaze_add_mods"
++			    app:layout_constraintTop_toBottomOf="@id/open_files_button" />
++
++			<com.kdt.mcgui.LauncherMenuButton
++			    android:id="@+id/blaze_menu_boost"
++			    style="@style/LauncherMenuButton.Universal"
++			    android:layout_width="match_parent"
++			    android:drawableStart="@drawable/ic_menu_install_jar"
++			    android:text="@string/blaze_fps_boost"
++			    app:layout_constraintTop_toBottomOf="@id/blaze_menu_mods" />
++
++			<com.kdt.mcgui.LauncherMenuButton
++			    android:id="@+id/blaze_menu_cosmetics"
++			    style="@style/LauncherMenuButton.Universal"
++			    android:layout_width="match_parent"
++			    android:drawableStart="@drawable/ic_menu_install_jar"
++			    android:text="@string/blaze_cosmetics"
++			    app:layout_constraintTop_toBottomOf="@id/blaze_menu_boost" />
+ 		</androidx.constraintlayout.widget.ConstraintLayout>
+ 	</ScrollView>
+ 
+diff --git a/app_pojavlauncher/src/main/res/layout/fragment_profile_type.xml b/app_pojavlauncher/src/main/res/layout/fragment_profile_type.xml
+index 59d9d77..a90fac2 100644
+--- a/app_pojavlauncher/src/main/res/layout/fragment_profile_type.xml
++++ b/app_pojavlauncher/src/main/res/layout/fragment_profile_type.xml
+@@ -119,6 +119,22 @@
+             android:layout_marginTop="@dimen/padding_large"
+             android:text="@string/modpack_install_button" />
+ 
++        <com.kdt.mcgui.MineButton
++            android:id="@+id/blaze_fps_boost"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginHorizontal="@dimen/padding_large"
++            android:layout_marginTop="@dimen/padding_large"
++            android:text="@string/blaze_fps_boost" />
++
++        <com.kdt.mcgui.MineButton
++            android:id="@+id/blaze_add_mods"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginHorizontal="@dimen/padding_large"
++            android:layout_marginTop="@dimen/padding_large"
++            android:text="@string/blaze_add_mods" />
++
+         <com.kdt.mcgui.MineButton
+             android:id="@+id/modded_profile_lwjgl3ify"
+             android:layout_width="match_parent"
+diff --git a/app_pojavlauncher/src/main/res/values-cs/strings.xml b/app_pojavlauncher/src/main/res/values-cs/strings.xml
+index 58cea48..4c63cbe 100644
+--- a/app_pojavlauncher/src/main/res/values-cs/strings.xml
++++ b/app_pojavlauncher/src/main/res/values-cs/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name">Amethyst</string>
++    <string name="app_name">Blaze Launcher</string>
+     <!-- Action bar part -->
+     <!-- Languages list part -->
+     <!-- Login strings -->
+@@ -405,7 +405,7 @@
+     <string name="mg_renderer_summary_computeShaderext">Může pomoci s chybami shaderpacků. Zakažte, pokud to není třeba, může samo způsobovat pády.</string>
+     <string name="mg_renderer_title_multidrawCompute">Použít výpočty mnohonásobnou emulace</string>
+     <string name="mg_renderer_summary_multidrawCompute">Používá výpočty stínů pro mnohonásobnou emulaci</string>
+-    <string name="app_short_name">Amethyst</string>
++    <string name="app_short_name">Blaze Launcher</string>
+     <string name="demo_versions_supported">Na demo účtech jsou podporovány pouze Vanilla verze 1.3.1 a výše</string>
+     <string name="demo_unsupported">Demo profil není podporován</string>
+     <string name="change_account">Pro použití této funkce prosím změňte účty</string>
+diff --git a/app_pojavlauncher/src/main/res/values-de/strings.xml b/app_pojavlauncher/src/main/res/values-de/strings.xml
+index b009728..c15f0ab 100644
+--- a/app_pojavlauncher/src/main/res/values-de/strings.xml
++++ b/app_pojavlauncher/src/main/res/values-de/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name">Amethyst</string>
++    <string name="app_name">Blaze Launcher</string>
+     <!-- Action bar part -->
+     <!-- Languages list part -->
+     <!-- Login strings -->
+@@ -399,7 +399,7 @@ Um die offizielle Download-Quelle zu verwenden, drücke \"Auf offizielle Seite u
+     <string name="mg_renderer_summary_computeShaderext">Kann bei Shaderpack-Problemen helfen. Deaktivieren, wenn nicht benötigt, kann Abstürze verursachen.</string>
+     <string name="mg_renderer_title_multidrawCompute">Nutze die Compute Multidraw-Emulation</string>
+     <string name="mg_renderer_summary_multidrawCompute">Verwendet den Compute-Shader Shader für die Multidraw-Emulation</string>
+-    <string name="app_short_name">Amethyst</string>
++    <string name="app_short_name">Blaze Launcher</string>
+     <string name="demo_versions_supported">Auf Demo-Konten wird nur Vanilla 1.3.1 unterstützt</string>
+     <string name="demo_unsupported">Demo-Profil wird nicht unterstützt</string>
+     <string name="change_account">Bitte wechsle das Konto, um diese Funktion zu nutzen</string>
+diff --git a/app_pojavlauncher/src/main/res/values-fr/strings.xml b/app_pojavlauncher/src/main/res/values-fr/strings.xml
+index 3733aae..a092c64 100644
+--- a/app_pojavlauncher/src/main/res/values-fr/strings.xml
++++ b/app_pojavlauncher/src/main/res/values-fr/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name">Amethyst</string>
++    <string name="app_name">Blaze Launcher</string>
+     <!-- Action bar part -->
+     <!-- Languages list part -->
+     <!-- Login strings -->
+@@ -392,7 +392,7 @@
+     <string name="mg_renderer_summary_computeShaderext">Peut aider pour des bugs de shaders. À désactiver si ce n\'est pas nécessaire, peut causer des plantages.</string>
+     <string name="mg_renderer_title_multidrawCompute">Utiliser l\'émulation de calcul multidessin</string>
+     <string name="mg_renderer_summary_multidrawCompute">Utilise les nuanceurs de calcul pour l\'émulation multidessin</string>
+-    <string name="app_short_name">Amethyst</string>
++    <string name="app_short_name">Blaze Launcher</string>
+     <string name="demo_versions_supported">Seules les versions Vanilla 1.3.1 et supérieures sont supportées sur les comptes de démo</string>
+     <string name="demo_unsupported">Profil de démo non pris en charge</string>
+     <string name="change_account">Veuillez changer de compte pour utiliser cette fonction</string>
+diff --git a/app_pojavlauncher/src/main/res/values-hu/strings.xml b/app_pojavlauncher/src/main/res/values-hu/strings.xml
+index 4aa1dd0..57cdcea 100644
+--- a/app_pojavlauncher/src/main/res/values-hu/strings.xml
++++ b/app_pojavlauncher/src/main/res/values-hu/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name">Ametiszt</string>
++    <string name="app_name">Blaze Launcher</string>
+     <!-- Action bar part -->
+     <!-- Languages list part -->
+     <!-- Login strings -->
+@@ -400,7 +400,7 @@ mcl_indítás_letöltés_folyamatban"</string>
+     <string name="mg_renderer_summary_gl43exts">Ez segíthet a modok összeomlásai ellen. Kikapcsolható, ha nem szükséges.</string>
+     <string name="mg_renderer_title_computeShaderext">Kísérleti Compute Shader bővítmény reklámozása</string>
+     <string name="mg_renderer_summary_computeShaderext">Ez segíthet a shaderpackok összeomlásain ellen. Kikapcsolható, ha nem szükséges.</string>
+-    <string name="app_short_name">Ametiszt</string>
++    <string name="app_short_name">Blaze Launcher</string>
+     <string name="no_minecraft_account_found">Egy Minecraft fiók sem található</string>
+     <string name="login_again">Kérlek, jelentkezz be újra</string>
+     <string name="modloader_dl_install_neoforge">Neoforge profil létrehozása</string>
+diff --git a/app_pojavlauncher/src/main/res/values-in/strings.xml b/app_pojavlauncher/src/main/res/values-in/strings.xml
+index b5820df..46e17f7 100644
+--- a/app_pojavlauncher/src/main/res/values-in/strings.xml
++++ b/app_pojavlauncher/src/main/res/values-in/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name">Amethyst</string>
++    <string name="app_name">Blaze Launcher</string>
+     <!-- Action bar part -->
+     <!-- Languages list part -->
+     <!-- Login strings -->
+@@ -405,7 +405,7 @@
+     <string name="mg_renderer_summary_computeShaderext">Mungkin membantu mengatasi glitch pada shaderpack. Nonaktifkan jika tidak diperlukan, karena bisa menyebabkan crash.</string>
+     <string name="mg_renderer_title_multidrawCompute">Gunakan Emulasi Multidraw Compute</string>
+     <string name="mg_renderer_summary_multidrawCompute">Menggunakan compute shaders untuk emulasi multidraw</string>
+-    <string name="app_short_name">Amethyst</string>
++    <string name="app_short_name">Blaze Launcher</string>
+     <string name="demo_versions_supported">Hanya Minecraft Vanilla versi 1.3.1 ke atas yang didukung untuk akun demo</string>
+     <string name="demo_unsupported">Profil Demo tidak di dukung</string>
+     <string name="change_account">Ganti akun terlebih dahulu untuk menggunakan fitur ini</string>
+diff --git a/app_pojavlauncher/src/main/res/values-it/strings.xml b/app_pojavlauncher/src/main/res/values-it/strings.xml
+index 0de787c..3a3fe35 100644
+--- a/app_pojavlauncher/src/main/res/values-it/strings.xml
++++ b/app_pojavlauncher/src/main/res/values-it/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name">Amethyst</string>
++    <string name="app_name">Blaze Launcher</string>
+     <!-- Action bar part -->
+     <!-- Languages list part -->
+     <!-- Login strings -->
+@@ -397,7 +397,7 @@ se vuoi scaricare dalla sorgente ufficiale premi \"Passa al sito ufficiale"\ e r
+     <string name="mg_renderer_summary_computeShaderext">Può aiutare con glich dei shaderpack. Disabilitare se non necessario, può causare crash.</string>
+     <string name="mg_renderer_title_multidrawCompute">Utilizza Calcola Emulazione Multidraw</string>
+     <string name="mg_renderer_summary_multidrawCompute">Usa i compute shaders per l\'emulazione multidraw</string>
+-    <string name="app_short_name">Amethyst</string>
++    <string name="app_short_name">Blaze Launcher</string>
+     <string name="demo_versions_supported">Solo Vanilla 1.3.1 e superiori sono supportati su account demo</string>
+     <string name="demo_unsupported">Profilo demo non supportato</string>
+     <string name="change_account">Si prega di cambiare account per utilizzare questa funzione</string>
+diff --git a/app_pojavlauncher/src/main/res/values-iw/strings.xml b/app_pojavlauncher/src/main/res/values-iw/strings.xml
+index 30efa9d..1a4b2f7 100644
+--- a/app_pojavlauncher/src/main/res/values-iw/strings.xml
++++ b/app_pojavlauncher/src/main/res/values-iw/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name">Amethyst</string>
++    <string name="app_name">Blaze Launcher</string>
+     <!-- Action bar part -->
+     <!-- Languages list part -->
+     <!-- Login strings -->
+@@ -379,7 +379,7 @@
+     <string name="mg_renderer_summary_gl43exts">עשוי לעזור עם תקלות ב-shaderpack. השבת אם אין צורך בכך, עלול לגרום לקריסות.</string>
+     <string name="mg_renderer_title_computeShaderext">פרסם את הרחבת Shader החישוב הניסיונית</string>
+     <string name="mg_renderer_summary_computeShaderext">עשוי לעזור עם תקלות ב-shaderpack. השבת אם אין צורך בכך, עלול לגרום לקריסות.</string>
+-    <string name="app_short_name">Amethyst</string>
++    <string name="app_short_name">Blaze Launcher</string>
+     <string name="demo_versions_supported">רק Vanilla 1.3.1 ומעלה נתמכים בחשבונות דמו.</string>
+     <string name="demo_unsupported">פרופיל demo אינו נתמך</string>
+     <string name="change_account">בבקשה תשנה או תשני חשבונות כדי להשתמש באפשרות זו</string>
+diff --git a/app_pojavlauncher/src/main/res/values-ja/strings.xml b/app_pojavlauncher/src/main/res/values-ja/strings.xml
+index 94ebb19..9090e85 100644
+--- a/app_pojavlauncher/src/main/res/values-ja/strings.xml
++++ b/app_pojavlauncher/src/main/res/values-ja/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name">Amethyst</string>
++    <string name="app_name">Blaze Launcher</string>
+     <!-- Action bar part -->
+     <!-- Languages list part -->
+     <!-- Login strings -->
+@@ -282,5 +282,5 @@
+     <string name="controller_button_select">選択...</string>
+     <string name="customctrl_visibility_title">コントロールの可視性</string>
+     <string name="preference_experimental_title">実験的なもの</string>
+-    <string name="app_short_name">Amethyst</string>
++    <string name="app_short_name">Blaze Launcher</string>
+ </resources>
+diff --git a/app_pojavlauncher/src/main/res/values-ko/strings.xml b/app_pojavlauncher/src/main/res/values-ko/strings.xml
+index 8b5fc75..42fe91e 100644
+--- a/app_pojavlauncher/src/main/res/values-ko/strings.xml
++++ b/app_pojavlauncher/src/main/res/values-ko/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name">Amethyst</string>
++    <string name="app_name">Blaze Launcher</string>
+     <!-- Action bar part -->
+     <!-- Languages list part -->
+     <!-- Login strings -->
+@@ -396,7 +396,7 @@
+     <string name="mg_renderer_summary_computeShaderext">쉐이더팩 버그 현상에 도움이 될 수 있습니다. 충돌을 유발할 수 있으므로 필요하지 않다면 비활성화하세요.</string>
+     <string name="mg_renderer_title_multidrawCompute">Compute 기반 Multidraw 에뮬레이션 사용</string>
+     <string name="mg_renderer_summary_multidrawCompute">Multidraw 에뮬레이션에 Compute 쉐이더를 사용합니다</string>
+-    <string name="app_short_name">Amethyst</string>
++    <string name="app_short_name">Blaze Launcher</string>
+     <string name="demo_versions_supported">데모 계정에서는 바닐라 1.3.1 이상만 지원합니다</string>
+     <string name="demo_unsupported">데모 프로필 지원 안함</string>
+     <string name="change_account">이 기능을 사용하려면 계정을 변경하세요</string>
+diff --git a/app_pojavlauncher/src/main/res/values-lt/strings.xml b/app_pojavlauncher/src/main/res/values-lt/strings.xml
+index 4feacf4..8740be4 100644
+--- a/app_pojavlauncher/src/main/res/values-lt/strings.xml
++++ b/app_pojavlauncher/src/main/res/values-lt/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name">Ametistas</string>
++    <string name="app_name">Blaze Launcher</string>
+     <!-- Action bar part -->
+     <!-- Languages list part -->
+     <!-- Login strings -->
+@@ -241,5 +241,5 @@
+     <string name="controller_button_select">Pasirinkti</string>
+     <string name="customctrl_visibility_title">Matomumas</string>
+     <string name="preference_experimental_title">Eksperimentiniai dalykai</string>
+-    <string name="app_short_name">Ametistas</string>
++    <string name="app_short_name">Blaze Launcher</string>
+ </resources>
+diff --git a/app_pojavlauncher/src/main/res/values-ms/strings.xml b/app_pojavlauncher/src/main/res/values-ms/strings.xml
+index 435f596..641a316 100644
+--- a/app_pojavlauncher/src/main/res/values-ms/strings.xml
++++ b/app_pojavlauncher/src/main/res/values-ms/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name">Amethyst</string>
++    <string name="app_name">Blaze Launcher</string>
+     <!-- Action bar part -->
+     <!-- Languages list part -->
+     <!-- Login strings -->
+@@ -405,7 +405,7 @@
+     <string name="mg_renderer_summary_computeShaderext">Boleh membantu dengan gangguan dengan pek pembayang. Nyahdayakan jika tidak diperlukan, boleh menyebabkan ranap.</string>
+     <string name="mg_renderer_title_multidrawCompute">Gunakan Emulasi Compute Multidraw</string>
+     <string name="mg_renderer_summary_multidrawCompute">Menggunakan pembayang compute untuk emulasi multidraw</string>
+-    <string name="app_short_name">Amethyst</string>
++    <string name="app_short_name">Blaze Launcher</string>
+     <string name="demo_versions_supported">Hanya versi 1.3.1 Vanila dan ke atas disokong pada akaun demo</string>
+     <string name="demo_unsupported">Profil Demo tidak disokong</string>
+     <string name="change_account">Sila tukar akaun untuk menggunakan fungsi ini</string>
+diff --git a/app_pojavlauncher/src/main/res/values-pl/strings.xml b/app_pojavlauncher/src/main/res/values-pl/strings.xml
+index 4d5fef7..6a5101c 100644
+--- a/app_pojavlauncher/src/main/res/values-pl/strings.xml
++++ b/app_pojavlauncher/src/main/res/values-pl/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name">Amethyst</string>
++    <string name="app_name">Blaze Launcher</string>
+     <!-- Action bar part -->
+     <!-- Languages list part -->
+     <!-- Login strings -->
+@@ -407,7 +407,7 @@
+     <string name="mg_renderer_summary_computeShaderext">Może pomóc w przypadku problemów z shaderpackami. Jeśli nie jest potrzebne, wyłącz je, ponieważ może powodować awarie.</string>
+     <string name="mg_renderer_title_multidrawCompute">Użyj emulacji obliczeniowej Multidraw</string>
+     <string name="mg_renderer_summary_multidrawCompute">Wykorzystuje shadery obliczeniowe do emulacji Multidraw</string>
+-    <string name="app_short_name">Amethyst</string>
++    <string name="app_short_name">Blaze Launcher</string>
+     <string name="demo_versions_supported">Na kontach demonstracyjnych obsługiwane są wyłącznie wersje Vanilla 1.3.1 i nowsze</string>
+     <string name="demo_unsupported">Profil demonstracyjny nie jest obsługiwany</string>
+     <string name="change_account">Aby skorzystać z tej funkcji, zmień konto</string>
+diff --git a/app_pojavlauncher/src/main/res/values-ru/strings.xml b/app_pojavlauncher/src/main/res/values-ru/strings.xml
+index 90e3823..9f478fd 100644
+--- a/app_pojavlauncher/src/main/res/values-ru/strings.xml
++++ b/app_pojavlauncher/src/main/res/values-ru/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name">Amethyst</string>
++    <string name="app_name">Blaze Launcher</string>
+     <!-- Action bar part -->
+     <!-- Languages list part -->
+     <!-- Login strings -->
+@@ -402,7 +402,7 @@
+     <string name="mg_renderer_summary_computeShaderext">Может помочь при сбоях набора шейдеров. Отключите, если не требуется, может привести к сбоям.</string>
+     <string name="mg_renderer_title_multidrawCompute">Использовать вычислительную эмуляцию MultiDraw</string>
+     <string name="mg_renderer_summary_multidrawCompute">Использует вычислительные шейдеры для эмуляции MultiDraw</string>
+-    <string name="app_short_name">Amethyst</string>
++    <string name="app_short_name">Blaze Launcher</string>
+     <string name="demo_versions_supported">Только ванильные версии от 1.3.1 поддерживается для демонстрационных учётных записей</string>
+     <string name="demo_unsupported">Демо-профиль не поддерживается</string>
+     <string name="change_account">Пожалуйста, измените учётную запись для использования этой функции</string>
+diff --git a/app_pojavlauncher/src/main/res/values-tr/strings.xml b/app_pojavlauncher/src/main/res/values-tr/strings.xml
+index ab7b707..1715210 100644
+--- a/app_pojavlauncher/src/main/res/values-tr/strings.xml
++++ b/app_pojavlauncher/src/main/res/values-tr/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name">Amethyst</string>
++    <string name="app_name">Blaze Launcher</string>
+     <!-- Action bar part -->
+     <!-- Languages list part -->
+     <!-- Login strings -->
+@@ -405,7 +405,7 @@
+     <string name="mg_renderer_summary_computeShaderext">Shader paketi bozulmalarına yardımcı olabilir. Ihtiyaç yoksa devre dışı bırakın, çökmelere sebep olabilir.</string>
+     <string name="mg_renderer_title_multidrawCompute">Hesaplama ile Çoklu Çizim Taklidi Kullan</string>
+     <string name="mg_renderer_summary_multidrawCompute">Çoklu çizim emülasyonu için hesaplama shader’larını kullanır</string>
+-    <string name="app_short_name">Amethyst</string>
++    <string name="app_short_name">Blaze Launcher</string>
+     <string name="demo_versions_supported">Sadece Vanilla 1.3.1 ve üzeri sürümler deneme hesaplarında desteklenmektedir</string>
+     <string name="demo_unsupported">Deneme Profili desteklenmemektedir</string>
+     <string name="change_account">Lütfen hesapları değiştirmek için bu fonksiyonu kullanınız</string>
+diff --git a/app_pojavlauncher/src/main/res/values-uk/strings.xml b/app_pojavlauncher/src/main/res/values-uk/strings.xml
+index 133ae17..6c82a59 100644
+--- a/app_pojavlauncher/src/main/res/values-uk/strings.xml
++++ b/app_pojavlauncher/src/main/res/values-uk/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name">Amethyst</string>
++    <string name="app_name">Blaze Launcher</string>
+     <!-- Action bar part -->
+     <!-- Languages list part -->
+     <!-- Login strings -->
+@@ -407,7 +407,7 @@
+     <string name="mg_renderer_summary_computeShaderext">Може допомогти у вирішенні збоїв у пакеті шейдерів. Вимкніть, якщо не потрібно, це може призвести до збоїв.</string>
+     <string name="mg_renderer_title_multidrawCompute">Викор. емуляцію обчислення Multidraw</string>
+     <string name="mg_renderer_summary_multidrawCompute">Використовує обчислювальні шейдери для емуляції Multidraw</string>
+-    <string name="app_short_name">Amethyst</string>
++    <string name="app_short_name">Blaze Launcher</string>
+     <string name="demo_versions_supported">Лише усталена версія 1.3.1 і вище підтримуються демо обліковим записом</string>
+     <string name="demo_unsupported">Демопрофіль не підтримується</string>
+     <string name="change_account">Будь ласка, змініть обліковий запис для використання функції</string>
+diff --git a/app_pojavlauncher/src/main/res/values-vi/strings.xml b/app_pojavlauncher/src/main/res/values-vi/strings.xml
+index f367f2e..8797d66 100644
+--- a/app_pojavlauncher/src/main/res/values-vi/strings.xml
++++ b/app_pojavlauncher/src/main/res/values-vi/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name">Amethyst</string>
++    <string name="app_name">Blaze Launcher</string>
+     <!-- Action bar part -->
+     <!-- Languages list part -->
+     <!-- Login strings -->
+@@ -405,7 +405,7 @@
+     <string name="mg_renderer_summary_computeShaderext">Có thể giúp giảm hiện tượng lỗi trên các gói shader. Tính năng cũng có thể gây thoát đột ngột, hãy tắt nếu không cần thiết.</string>
+     <string name="mg_renderer_title_multidrawCompute">Mô phỏng tính toán Multidraw</string>
+     <string name="mg_renderer_summary_multidrawCompute">Dùng shader tính toán để mô phỏng Multidraw</string>
+-    <string name="app_short_name">Amethyst</string>
++    <string name="app_short_name">Blaze Launcher</string>
+     <string name="demo_versions_supported">Tài khoản chơi thử chỉ hỗ trợ chạy phiên bản từ 1.3.1 trở lên</string>
+     <string name="demo_unsupported">Không hỗ trợ chế độ chơi thử</string>
+     <string name="change_account">Vui lòng thay đổi tài khoản để sử dụng chức năng này</string>
+diff --git a/app_pojavlauncher/src/main/res/values-zh-rCN/strings.xml b/app_pojavlauncher/src/main/res/values-zh-rCN/strings.xml
+index 191ddea..41377da 100644
+--- a/app_pojavlauncher/src/main/res/values-zh-rCN/strings.xml
++++ b/app_pojavlauncher/src/main/res/values-zh-rCN/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name">Amethyst</string>
++    <string name="app_name">Blaze Launcher</string>
+     <!-- Action bar part -->
+     <!-- Languages list part -->
+     <!-- Login strings -->
+@@ -414,7 +414,7 @@
+     <string name="preference_touchcontroller_vibrate_length_description">设置使用 TouchController 时的震动长度。</string>
+     <string name="mg_renderer_title_multidrawCompute">使用计算多重绘制模拟</string>
+     <string name="mg_renderer_summary_multidrawCompute">使用计算着色器进行多重绘制模拟</string>
+-    <string name="app_short_name">Amethyst</string>
++    <string name="app_short_name">Blaze Launcher</string>
+     <string name="demo_versions_supported">试玩账户仅支持原版 1.3.1 及以上版本</string>
+     <string name="demo_unsupported">不支持试玩玩家档案</string>
+     <string name="change_account">请更换账户以使用此功能</string>
+diff --git a/app_pojavlauncher/src/main/res/values-zh-rTW/strings.xml b/app_pojavlauncher/src/main/res/values-zh-rTW/strings.xml
+index 97d3de0..f6698ec 100644
+--- a/app_pojavlauncher/src/main/res/values-zh-rTW/strings.xml
++++ b/app_pojavlauncher/src/main/res/values-zh-rTW/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name">Amethyst</string>
++    <string name="app_name">Blaze Launcher</string>
+     <!-- Action bar part -->
+     <!-- Languages list part -->
+     <!-- Login strings -->
+@@ -406,7 +406,7 @@
+     <string name="mg_renderer_summary_computeShaderext">可能有助於解決光影渲染問題。不需要時請禁用，否則可能會導致崩潰。</string>
+     <string name="mg_renderer_title_multidrawCompute">使用計算多重繪制模擬</string>
+     <string name="mg_renderer_summary_multidrawCompute">使用計算著色器進行多重繪制模擬</string>
+-    <string name="app_short_name">Amethyst</string>
++    <string name="app_short_name">Blaze Launcher</string>
+     <string name="demo_versions_supported">試玩帳號僅支持原版 1.3.1 及以上版本</string>
+     <string name="demo_unsupported">不支持試玩玩家檔案</string>
+     <string name="change_account">請更換帳號以使用此功能</string>
+diff --git a/app_pojavlauncher/src/main/res/values/strings.xml b/app_pojavlauncher/src/main/res/values/strings.xml
+index 39b7d4b..e158638 100644
+--- a/app_pojavlauncher/src/main/res/values/strings.xml
++++ b/app_pojavlauncher/src/main/res/values/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name" translatable="false">Amethyst</string>
++    <string name="app_name" translatable="false">Blaze Launcher</string>
+ 
+     <!-- Action bar part -->
+ 
+@@ -455,7 +455,7 @@
+     <string name="mg_renderer_summary_gl43exts">May help with mod crashes. Disable if not needed, can cause crashes.</string>
+     <string name="mg_renderer_title_computeShaderext">Advertise Experimental Compute Shader extension</string>
+     <string name="mg_renderer_summary_computeShaderext">May help with shaderpack glitches. Disable if not needed, can cause crashes.</string>
+-    <string name="app_short_name" translatable="false">Amethyst</string>
++    <string name="app_short_name" translatable="false">Blaze Launcher</string>
+     <string name="demo_versions_supported">Only Vanilla 1.3.1 and above are supported on demo accounts</string>
+     <string name="demo_unsupported">Demo Profile not supported</string>
+     <string name="change_account">Please change accounts to use this function</string>
+@@ -517,4 +517,16 @@
+     <string name="angelica_found_sfpew_notice">Angelica mod found, Simple FPE Wrapper not needed</string>
+     <string name="use_angle_checkbox">Use ANGLE (might help FPS)</string>
+ 
++    <string name="blaze_add_mods">Add mods (Modrinth)</string>
++    <string name="blaze_search_mods">Search for mods</string>
++    <string name="blaze_mod_installed">Mod installed</string>
++    <string name="blaze_need_modded_profile">Select an installed Fabric, Quilt, Forge or NeoForge profile first</string>
++    <string name="blaze_fps_boost">FPS Boost</string>
++    <string name="blaze_boost_need_fabric">Select an installed Fabric or Quilt profile first</string>
++    <string name="blaze_boost_done">FPS mods installed</string>
++    <string name="blaze_boost_failed">Not installed: %1$s</string>
++    <string name="blaze_cosmetics">Kosmetika</string>
++    <string name="blaze_cosmetics_need_profile">Fabric 1.21.4 profilini tanlang</string>
++    <string name="blaze_cosmetics_empty">Kosmetika topilmadi</string>
++    <string name="blaze_cosmetics_done">Saqlandi. O\'yinni qayta oching</string>
+ </resources>
