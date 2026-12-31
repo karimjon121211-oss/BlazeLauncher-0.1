@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o blaze-client.zip -d mod
+      - run: unzip -o *.zip -d mod
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -17,51 +17,4 @@ jobs:
           gradle build
           mkdir ../jar
           cp "$(ls build/libs/*.jar | grep -v sources | head -1)" ../jar/blaze-client.jar
-        working-directory: mod
-      - uses: actions/upload-artifact@v4
-        with:
-          name: client-jar
-          path: jar/blaze-client.jar
-  build:
-    needs: mod
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: mine
-      - uses: actions/checkout@v4
-        with:
-          repository: AngelAuraMC/Amethyst-Android
-          ref: b0c24f8b7646aeda6dba23bdbb1c71d778ef904f
-          submodules: recursive
-          path: am
-      - run: git apply ../mine/blaze-launcher.patch
-        working-directory: am
-      - uses: actions/download-artifact@v4
-        with:
-          name: client-jar
-          path: am/app_pojavlauncher/src/main/assets
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-      - uses: dawidd6/action-download-artifact@v9
-        with:
-          workflow: build.yml
-          path: am/app_pojavlauncher/src/main/assets/components/jre
-          workflow_conclusion: completed
-          repo: AngelAuraMC/angelauramc-openjdk-build
-          branch: buildjre8
-          name: jre8-pojav
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          validate-wrappers: false
-          gradle-version: '9.6.1'
-      - run: |
-          ./scripts/languagelist_updater.sh
-          gradle :app_pojavlauncher:assembleDebug
-        working-directory: am
-      - uses: actions/upload-artifact@v4
-        with:
-          name: blaze-launcher
-          path: am/app_pojavlauncher/build/outputs/apk/debug/*.apk
+        working-directory:
